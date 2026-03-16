@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+<title>PhotoShare</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial, Helvetica, sans-serif;
+background:linear-gradient(135deg,#eef2f7,#d9e4f2);
+}
+
+/* NAVBAR */
+
+.navbar{
+background:white;
+padding:14px 40px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+border-bottom:1px solid #ddd;
+box-shadow:0 2px 6px rgba(0,0,0,0.05);
+}
+
+.logo{
+font-size:22px;
+font-weight:bold;
+}
+
+.search-box input{
+padding:8px 12px;
+border-radius:8px;
+border:1px solid #ccc;
+width:220px;
+}
+
+.username{
+font-size:14px;
+font-weight:bold;
+color:#444;
+}
+
+/* FEED */
+
+.container{
+max-width:600px;
+margin:auto;
+margin-top:30px;
+}
+
+/* POST */
+
+.post{
+background:white;
+border-radius:10px;
+margin-bottom:25px;
+box-shadow:0 4px 10px rgba(0,0,0,0.08);
+overflow:hidden;
+}
+
+/* HEADER */
+
+.post-header{
+display:flex;
+align-items:center;
+padding:12px;
+}
+
+.avatar{
+width:36px;
+height:36px;
+border-radius:50%;
+background:#5f7ea8;
+color:white;
+display:flex;
+align-items:center;
+justify-content:center;
+margin-right:10px;
+font-weight:bold;
+}
+
+.post-username{
+font-weight:bold;
+}
+
+/* IMAGE */
+
+.post img{
+width:100%;
+cursor:pointer;
+}
+
+/* CAPTION */
+
+.caption{
+padding:10px 12px;
+font-size:14px;
+}
+
+/* LIKE */
+
+.like-section{
+padding:0 12px 10px 12px;
+}
+
+.like-btn{
+padding:6px 12px;
+border:none;
+border-radius:6px;
+background:#e0e0e0;
+cursor:pointer;
+}
+
+.like-btn.liked{
+background:#ff4d4d;
+color:white;
+}
+
+/* COMMENTS */
+
+.comments{
+padding:0 12px 10px 12px;
+font-size:13px;
+color:#444;
+}
+
+/* COMMENT BOX */
+
+.comment-box{
+display:flex;
+border-top:1px solid #eee;
+}
+
+.comment-box input{
+flex:1;
+border:none;
+padding:10px;
+}
+
+.comment-box button{
+border:none;
+background:#4CAF50;
+color:white;
+padding:10px 15px;
+cursor:pointer;
+}
+
+/* IMAGE MODAL */
+
+.image-modal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.9);
+justify-content:center;
+align-items:center;
+z-index:999;
+}
+
+.image-modal img{
+max-width:90%;
+max-height:90%;
+border-radius:10px;
+}
+
+/* TOAST */
+
+.toast{
+position:fixed;
+bottom:30px;
+left:50%;
+transform:translateX(-50%);
+background:black;
+color:white;
+padding:10px 20px;
+border-radius:6px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="navbar">
+
+<div class="logo">PhotoShare</div>
+
+<div class="search-box">
+<input id="searchInput" placeholder="Search posts..." onkeyup="searchPosts()">
+</div>
+
+<div class="username" id="loggedUser"></div>
+
+</div>
+
+<div class="container" id="feed"></div>
+
+<div id="imageModal" class="image-modal" onclick="closeImage()">
+<img id="modalImg">
+</div>
+
+<script>
+
+let allPosts=[]
+
+document.getElementById("loggedUser").innerText =
+"Logged in as "+(localStorage.getItem("username") || "User")
+
+/* LOAD FEED */
+
+function loadFeed(){
+
+fetch("http://photoshare-backend-saroj.uksouth.azurecontainer.io:8000/api/reels/")
+.then(res=>res.json())
+.then(data=>{
+
+allPosts=data
+renderPosts(data)
+
+})
+
+}
+
+/* RENDER POSTS */
+
+function renderPosts(posts){
+
+let html=""
+
+posts.forEach(post=>{
+
+let letter=post.creator_username
+?post.creator_username.charAt(0).toUpperCase()
+:"U"
+
+let commentsHTML=""
+
+if(post.comments){
+
+post.comments.forEach(c=>{
+
+commentsHTML+=`<div><b>${c.username}</b> ${c.comment}</div>`
+
+})
+
+}
+
+html+=`
+
+<div class="post">
+
+<div class="post-header">
+
+<div class="avatar">${letter}</div>
+
+<div class="post-username">${post.creator_username}</div>
+
+</div>
+
+<img src="${post.photo}" onclick="openImage('${post.photo}')">
+
+<div class="caption">
+<b>${post.creator_username}</b> ${post.caption || ""}
+</div>
+
+<div class="like-section">
+
+<button class="like-btn" onclick="toggleLike(this,${post.id})">
+Like
+</button>
+
+<span id="like-count-${post.id}" style="margin-left:10px;font-size:13px;color:#666">
+${post.likes_count} likes
+</span>
+
+</div>
+
+<div class="comments" id="comments-${post.id}">
+${commentsHTML}
+</div>
+
+<div class="comment-box">
+
+<input id="comment-${post.id}" placeholder="Add comment">
+
+<button onclick="postComment(${post.id})">
+Post
+</button>
+
+</div>
+
+</div>
+
+`
+
+})
+
+document.getElementById("feed").innerHTML=html
+
+}
+
+/* SEARCH */
+
+function searchPosts(){
+
+let text=document.getElementById("searchInput").value.toLowerCase()
+
+let filtered=allPosts.filter(p=>{
+
+return (p.creator_username && p.creator_username.toLowerCase().includes(text))
+||
+(p.caption && p.caption.toLowerCase().includes(text))
+
+})
+
+renderPosts(filtered)
+
+}
+
+/* LIKE */
+
+function toggleLike(btn,postId){
+
+fetch("http://photoshare-backend-saroj.uksouth.azurecontainer.io:8000/api/reel/like/",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+localStorage.getItem("access")
+},
+
+body:JSON.stringify({
+reel:postId
+})
+
+})
+
+.then(res=>res.json())
+.then(data=>{
+
+let countElement=document.getElementById("like-count-"+postId)
+
+let currentLikes=parseInt(countElement.innerText)
+
+if(data.message==="Liked"){
+
+btn.classList.add("liked")
+btn.innerText="Unlike"
+
+currentLikes+=1
+
+}else{
+
+btn.classList.remove("liked")
+btn.innerText="Like"
+
+currentLikes-=1
+
+}
+
+countElement.innerText=currentLikes+" likes"
+
+toast(data.message)
+
+})
+
+}
+
+/* COMMENT */
+
+function postComment(postId){
+
+let input=document.getElementById("comment-"+postId)
+
+let comment=input.value.trim()
+
+if(!comment){
+toast("Comment cannot be empty")
+return
+}
+
+fetch("http://photoshare-backend-saroj.uksouth.azurecontainer.io:8000/api/reel/comment/",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+localStorage.getItem("access")
+},
+
+body:JSON.stringify({
+reel:postId,
+comment:comment
+})
+
+})
+
+.then(res=>res.json())
+.then(data=>{
+
+let box=document.getElementById("comments-"+postId)
+
+box.innerHTML+=`<div><b>${data.username}</b> ${data.comment}</div>`
+
+input.value=""
+
+toast("Comment added")
+
+})
+
+}
+
+/* IMAGE VIEW */
+
+function openImage(src){
+
+let modal=document.getElementById("imageModal")
+let img=document.getElementById("modalImg")
+
+img.src=src
+modal.style.display="flex"
+
+}
+
+function closeImage(){
+
+document.getElementById("imageModal").style.display="none"
+
+}
+
+document.addEventListener("keydown",function(e){
+
+if(e.key==="Escape"){
+closeImage()
+}
+
+})
+
+/* TOAST */
+
+function toast(msg){
+
+let t=document.createElement("div")
+
+t.className="toast"
+
+t.innerText=msg
+
+document.body.appendChild(t)
+
+setTimeout(()=>t.remove(),3000)
+
+}
+
+/* START */
+
+loadFeed()
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<title>Photoshare - Sign Up</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+background:linear-gradient(120deg,#fdf497,#fd5949,#d6249f,#285AEB);
+background-size:400% 400%;
+animation:bg 12s infinite;
+}
+
+@keyframes bg{
+0%{background-position:0% 50%}
+50%{background-position:100% 50%}
+100%{background-position:0% 50%}
+}
+
+.container{
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+.box{
+background:white;
+padding:40px;
+border-radius:10px;
+width:350px;
+text-align:center;
+box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+.logo{
+font-family:cursive;
+font-size:38px;
+margin-bottom:20px;
+}
+
+input{
+width:100%;
+padding:10px;
+margin-bottom:10px;
+border:1px solid #ddd;
+border-radius:5px;
+background:#fafafa;
+}
+
+button{
+width:100%;
+padding:10px;
+border:none;
+border-radius:6px;
+background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af,#515bd4);
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:hover{
+opacity:0.9;
+}
+
+.login-box{
+margin-top:10px;
+background:white;
+padding:20px;
+border-radius:10px;
+width:350px;
+text-align:center;
+}
+
+#error{
+color:red;
+margin-top:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="box">
+
+<div class="logo">Photoshare</div>
+
+<input id="first_name" placeholder="First Name">
+
+<input id="last_name" placeholder="Last Name">
+
+<input id="username" placeholder="Username">
+
+<input id="email" placeholder="Email">
+
+<input id="password" type="password" placeholder="Password">
+
+<button onclick="signup()">Sign Up</button>
+
+<div id="error"></div>
+
+</div>
+
+<div class="login-box">
+Already have an account? <a href="login.html">Login</a>
+</div>
+
+</div>
+
+<script>
+
+function signup(){
+
+fetch("http://photoshare-backend-saroj.uksouth.azurecontainer.io:8000/api/consumer/signup/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+first_name:document.getElementById("first_name").value,
+last_name:document.getElementById("last_name").value,
+username:document.getElementById("username").value,
+email:document.getElementById("email").value,
+password:document.getElementById("password").value
+})
+})
+.then(res=>res.json())
+.then(data=>{
+
+if(data.message){
+alert("Account created!")
+window.location.href="login.html"
+}else{
+document.getElementById("error").innerText="Signup failed"
+}
+
+})
+
+
+
+
+}
+
+</script>
+
+</body>
+</html>

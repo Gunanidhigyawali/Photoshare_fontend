@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Photoshare Login</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family: Arial, Helvetica, sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+background: linear-gradient(120deg,#fdf497,#fd5949,#d6249f,#285AEB);
+background-size:400% 400%;
+animation: gradientMove 12s ease infinite;
+}
+
+/* animated gradient */
+
+@keyframes gradientMove{
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+}
+
+/* floating circles */
+
+.circle{
+position:absolute;
+border-radius:50%;
+filter:blur(60px);
+opacity:0.6;
+}
+
+.c1{
+width:250px;
+height:250px;
+background:#ff6ec4;
+top:10%;
+left:10%;
+}
+
+.c2{
+width:300px;
+height:300px;
+background:#7873f5;
+bottom:10%;
+right:10%;
+}
+
+.container{
+position:relative;
+z-index:2;
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+/* login box */
+
+.login-box{
+width:350px;
+background:white;
+border-radius:10px;
+padding:40px;
+text-align:center;
+box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+.logo{
+font-family:'Segoe Script',cursive;
+font-size:40px;
+margin-bottom:30px;
+}
+
+/* inputs */
+
+.input-group{
+position:relative;
+margin-bottom:10px;
+}
+
+input{
+width:100%;
+padding:10px;
+border:1px solid #dbdbdb;
+background:#fafafa;
+border-radius:4px;
+font-size:14px;
+}
+
+.toggle-pass{
+position:absolute;
+right:10px;
+top:10px;
+cursor:pointer;
+font-size:12px;
+color:#555;
+}
+
+/* button */
+
+.login-btn{
+margin-top:10px;
+width:100%;
+padding:10px;
+border:none;
+border-radius:6px;
+background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af,#515bd4);
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+.login-btn:hover{
+opacity:0.9;
+}
+
+.divider{
+display:flex;
+align-items:center;
+margin:20px 0;
+}
+
+.divider::before,
+.divider::after{
+content:"";
+flex:1;
+height:1px;
+background:#dbdbdb;
+}
+
+.divider span{
+margin:0 10px;
+font-size:12px;
+color:#888;
+}
+
+.signup-box{
+width:350px;
+background:white;
+border-radius:10px;
+padding:20px;
+margin-top:10px;
+text-align:center;
+font-size:14px;
+box-shadow:0 5px 20px rgba(0,0,0,0.15);
+}
+
+#error{
+color:red;
+margin-top:10px;
+font-size:13px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="circle c1"></div>
+<div class="circle c2"></div>
+
+<div class="container">
+
+<div class="login-box">
+
+<div class="logo">Photoshare</div>
+
+<div class="input-group">
+<input id="username" placeholder="Username">
+</div>
+
+<div class="input-group">
+<input id="password" type="password" placeholder="Password">
+<span class="toggle-pass" onclick="togglePassword()">Show</span>
+</div>
+
+<button class="login-btn" onclick="login()">Log in</button>
+
+<div id="error"></div>
+
+
+
+
+
+</div>
+
+<div class="signup-box">
+Don't have an account? <a href="signup.html">SignUp</a>
+</div>
+
+</div>
+
+<script>
+
+
+
+
+function togglePassword(){
+
+let pass = document.getElementById("password")
+
+if(pass.type==="password"){
+pass.type="text"
+}else{
+pass.type="password"
+}
+
+}
+
+function login(){
+
+fetch("http://photoshare-backend-saroj.uksouth.azurecontainer.io:8000/api/login/",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+username:document.getElementById("username").value,
+password:document.getElementById("password").value
+})
+})
+.then(res=>res.json())
+.then(data=>{
+
+if(data.access){
+
+localStorage.setItem("access",data.access)
+localStorage.setItem("refresh",data.refresh)
+
+// window.location.href="feed.html"
+
+fetch("http://photoshare-backend-saroj.uksouth.azurecontainer.io:8000/api/user/info/",{
+method:"GET",
+headers:{
+"Authorization":"Bearer " + localStorage.getItem("access")
+}
+})
+.then(res => res.json())
+.then(data => {
+
+if(data.success){
+
+const user = data.user
+
+localStorage.setItem("user_id", user.id)
+localStorage.setItem("username", user.username)
+localStorage.setItem("first_name", user.first_name)
+localStorage.setItem("last_name", user.last_name)
+localStorage.setItem("email", user.email)
+localStorage.setItem("role", user.role)
+
+/* store full object also */
+
+
+if(user.role=='creator'){
+   window.location.href = "creator-dashboard.html" 
+}
+
+console.log("User stored successfully")
+ window.location.href = "photoshare.html"
+}else{
+console.log("User fetch failed")
+}
+
+})
+
+}else{
+
+document.getElementById("error").innerText="Invalid login"
+
+}
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
